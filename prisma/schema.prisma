@@ -1,0 +1,179 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum WorkspaceRole {
+  ADMIN
+  MEMBER
+}
+
+enum SpaceRole {
+  SPACE_ADMIN
+  CONTRIBUTOR
+  VIEWER
+}
+
+enum PageStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+}
+
+model User {
+  id          String        @id @default(cuid())
+  name        String
+  email       String        @unique
+  title       String
+  workspaceRole WorkspaceRole
+  avatarColor String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  authoredPages Page[]      @relation("PageAuthor")
+  updatedPages  Page[]      @relation("PageUpdater")
+  memberships   SpaceMember[]
+  comments      Comment[]
+  revisions     PageRevision[]
+  requestedReviews ReviewRequest[] @relation("ReviewRequester")
+  resolvedReviews  ReviewRequest[] @relation("ReviewResolver")
+  activityEvents ActivityEvent[]
+}
+
+model Space {
+  id          String         @id @default(cuid())
+  name        String
+  slug        String         @unique
+  description String
+  color       String
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  pages       Page[]
+  members     SpaceMember[]
+  tags        Tag[]
+  activityEvents ActivityEvent[]
+}
+
+model SpaceMember {
+  id        String   @id @default(cuid())
+  spaceId    String
+  userId     String
+  role       SpaceRole
+  joinedAt   DateTime @default(now())
+  space      Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([spaceId, userId])
+}
+
+model Page {
+  id                String         @id @default(cuid())
+  spaceId           String
+  title             String
+  slug              String
+  summary           String
+  content           String
+  status            PageStatus
+  isFeatured        Boolean        @default(false)
+  lastReviewedAt    DateTime?
+  lastPublishedAt   DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  createdById       String
+  updatedById       String
+  space             Space          @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  createdBy         User           @relation("PageAuthor", fields: [createdById], references: [id])
+  updatedBy         User           @relation("PageUpdater", fields: [updatedById], references: [id])
+  revisions         PageRevision[]
+  comments          Comment[]
+  reviewRequests    ReviewRequest[]
+  tags              PageTag[]
+  activityEvents    ActivityEvent[]
+
+  @@unique([spaceId, slug])
+}
+
+model PageRevision {
+  id             String    @id @default(cuid())
+  pageId         String
+  versionNumber  Int
+  title          String
+  summary        String
+  content        String
+  status         PageStatus
+  changeSummary  String
+  createdAt      DateTime  @default(now())
+  createdById    String
+  page           Page      @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  createdBy      User      @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, versionNumber])
+}
+
+model ReviewRequest {
+  id             String       @id @default(cuid())
+  pageId         String
+  status         ReviewStatus
+  note           String
+  requestedAt    DateTime     @default(now())
+  resolvedAt     DateTime?
+  requestedById  String
+  resolvedById   String?
+  page           Page         @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  requestedBy    User         @relation("ReviewRequester", fields: [requestedById], references: [id], onDelete: Cascade)
+  resolvedBy     User?        @relation("ReviewResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+}
+
+model Comment {
+  id         String   @id @default(cuid())
+  pageId      String
+  authorId    String
+  body       String
+  createdAt   DateTime @default(now())
+  page        Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model Tag {
+  id         String   @id @default(cuid())
+  spaceId    String
+  name       String
+  color      String
+  space      Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  pages      PageTag[]
+
+  @@unique([spaceId, name])
+}
+
+model PageTag {
+  pageId   String
+  tagId    String
+  page     Page    @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  tag      Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([pageId, tagId])
+}
+
+model ActivityEvent {
+  id          String   @id @default(cuid())
+  actorId     String
+  spaceId     String?
+  pageId      String?
+  type        String
+  description String
+  metadata    String?
+  createdAt   DateTime @default(now())
+  actor       User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  space       Space?   @relation(fields: [spaceId], references: [id], onDelete: SetNull)
+  page        Page?    @relation(fields: [pageId], references: [id], onDelete: SetNull)
+}
