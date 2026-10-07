@@ -58,3 +58,18 @@
   - check that validation, permissions, and orchestration live in the intended modules
   - review any toolchain workaround carefully
   - verify the docs describe the code that actually shipped
+
+## Review check of this journal's verification claims (October 2026)
+
+| Stage | Claim | Can it be checked? | Result |
+| --- | --- | --- | --- |
+| Architecture setup | "confirm the repo is empty" | No | Single import commit |
+| Architecture accepted | "update the ADR log from pending to accepted" | Yes | All five ADRs are `Accepted` in `docs/architecture/01-major-decisions-log.md` |
+| Implementation | "Prisma schema validation and generation" | Partly | `schema.prisma` and `init.sql` agree: 10 models and 10 tables, the same 6 unique constraints. Generation was not re-run |
+| Implementation | `npm run lint`, `build`, `test` | No (not re-run; no `node_modules`) | Test files exist: 8 tests (`docs/architecture/08-testing-strategy-notes.md`) |
+| Implementation | Human supervision step: "check that validation, permissions, and orchestration live in the intended modules" | Yes | Mostly. Exceptions: `queries.ts:235`, `service.ts:414`/`430` |
+| Implementation | "verify the docs describe the code that actually shipped" | Yes | Not fully. The review gate, `PageRevision` wording, setup steps and three permission bullets were corrected in this pass |
+| Implementation | "Mistakes AI was likely to make: hide logic in route files" | Yes | Avoided. Routes are thin |
+| Implementation | "Mistakes AI was likely to make: skip tests because the UI renders" | Yes | Partly happened: no test touches `service.ts` |
+
+Not added: any new stage entry. A stage describes what was done and why, and that cannot be reconstructed from the code.

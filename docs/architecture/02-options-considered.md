@@ -46,3 +46,12 @@ Status:
 ## Final decision
 - Accepted Option A: Next.js monolith with TypeScript, React, route handlers/server actions, and PostgreSQL-oriented persistence boundaries
 - Additional implementation guardrail: domain logic must live in dedicated modules, not directly in `app/` route files or UI components
+
+## Guardrail check (review pass)
+
+The final decision above adds one guardrail: "domain logic must live in dedicated modules, not directly in `app/` route files or UI components". Checked against the code:
+
+- Held for routes. Each of the 8 `page.tsx` files calls `getCurrentActor` plus one service function, then renders. Permission flags come from the service (`service.ts:212-217`).
+- Held for UI components with two exceptions. `app-shell.tsx:105` hard-codes the Engineering space. `spaces/[spaceSlug]/page.tsx:48` shows "New page" without consulting `canCreatePage`. Both are display problems, not enforcement problems.
+- Partly broken inside `src/modules`. Role rules leaked out of `policies.ts` into `queries.ts:235` and `service.ts:414`, `430` (see 06).
+- The Option A weakness, "framework conventions can tempt people into placing too much logic close to routes", did show up in one place: `src/app/actions.ts` decides what to revalidate and where to redirect from unvalidated hidden fields (07, A6).

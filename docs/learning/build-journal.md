@@ -72,3 +72,29 @@
 - Workflow mode used: Single Agent + Tools
 - What worked well: fast failure-driven iteration
 - What was risky or required manual verification: downgrade from Next 16 to 15, and Prisma setup fallback via `prisma/init.sql`
+
+## Retrospective: journal claims compared with the code (review pass)
+
+The stages above are kept as written. The table checks each claim that can be checked against the repository. Claims about the process itself (what was prompted, which tool failed, in what order) cannot be checked: the repository holds a single import commit (`b21ffa8`), so no build history survives.
+
+| Stage | Claim | Verdict | Evidence |
+| --- | --- | --- | --- |
+| 0 | The repository started empty | Cannot be checked | Single import commit |
+| 1 | Option A was chosen | Consistent | Next.js App Router (`src/app`), `next ^15.5.14` in `package.json` |
+| 2 | Manual scaffold with Prisma; `src/lib/*` and `src/modules/*` created | Consistent | Files exist as listed |
+| 2 | "Prisma migrate tooling failed … required a fallback" | The fallback exists; the failure cannot be checked | `prisma/init.sql` (149 lines, 10 tables, 6 unique indexes at 133-148) is applied by `db:setup` |
+| 3 | "Where are revisions and activity events written?" (review question) | Answerable | Revisions at `service.ts:440`, `561`; activity at `453`, `515`, `586`, `628` |
+| 3 | "Which changes would require transaction boundaries?" | Mostly addressed, with one gap | Three workflows plus comments are transactional. Tag sync (`service.ts:468`) and slug selection (`service.ts:400`) are not |
+| 3 | Access control was "risky or required manual verification" | Accurate, and still risky | Cross-space write (A1 in `docs/architecture/07-auth-and-permissions-notes.md`) |
+| 4 | "Targeted tests" added | Consistent | 8 tests, 21 assertions (`docs/architecture/08-testing-strategy-notes.md`) |
+| 4 | "Are the tests protecting the most failure-prone rules?" | Partly | The most failure-prone code is `savePage` (106 lines), which has no tests |
+| 4 | "Downgrade from Next 16 to 15" | Consistent with the manifest; the downgrade itself cannot be checked | `"next": "^15.5.14"`, `"eslint-config-next": "^15.5.14"` |
+
+### What the journal did not record
+
+These are visible in the code and would belong in a Stage 5 entry:
+
+- The `redirect` inside `try` in `upsertPageAction` (`src/app/actions.ts:66-81`).
+- Editing a published page reverts it to draft (`service.ts:417`).
+- `ARCHIVED` and `CHANGES_REQUESTED` exist in the schema but no code writes them.
+- No `.env.example`, although `schema.prisma:7` requires `DATABASE_URL`.
